@@ -165,7 +165,7 @@ function play() { if (t >= TOTAL) t = 0; playing = true; last = performance.now(
 function pause() { playing = false; cancelAnimationFrame(raf); sync(); }
 function seek(ms) { t = clamp(ms, 0, TOTAL); if (playing) last = performance.now(); sync(); }
 const isOpen = () => el('tour').classList.contains('open');
-function open() { api().toggleModels(false); api().toggleDrawer(false); el('tour').classList.add('open'); t = 0; chapter = -1; conHtml = ''; requestAnimationFrame(() => play()); }
+function open() { api().toggleModels(false); api().toggleCost && api().toggleCost(false); api().toggleDrawer(false); el('tour').classList.add('open'); t = 0; chapter = -1; conHtml = ''; requestAnimationFrame(() => play()); }
 function close() { if (!isOpen()) return; pause(); el('tour').classList.remove('open'); }
 
 function init() {
@@ -180,7 +180,7 @@ function init() {
     const key = e.key.toLowerCase();
     if (key === 'h') return isOpen() ? close() : open();
     if (!isOpen()) return;
-    if (key === 'escape' || key === 'm' || key === 't') close();
+    if (key === 'escape' || key === 'm' || key === 't' || key === 'c') close();
     else if (key === ' ') { e.preventDefault(); playing ? pause() : play(); }
     else if (key === 'arrowright') seek(ST[Math.min(5, chapter + 1)]);
     else if (key === 'arrowleft') seek(ST[Math.max(0, t - ST[chapter] < 800 ? chapter - 1 : chapter)]);

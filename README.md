@@ -95,6 +95,12 @@ Full setup: **[Getting started →](https://devmanpreet5.github.io/FastBio/getti
     <td align="center"><sub><b>Models</b> · 12 models, 10 kernels</sub></td>
     <td align="center"><sub><b>GPU server</b> · SSH + live nvidia-smi</sub></td>
   </tr>
+  <tr>
+    <td colspan="2"><img src="app/screenshots/12-cost.png" alt="Cost calculator"></td>
+  </tr>
+  <tr>
+    <td colspan="2" align="center"><sub><b>Cost calculator</b> · pick workload, GPU, customer size and years · ₹6 lakh a year saved on one A4000 at 1,500 slides a day</sub></td>
+  </tr>
 </table>
 
 ## Repository
@@ -120,8 +126,8 @@ Full documentation: **[devmanpreet5.github.io/FastBio](https://devmanpreet5.gith
 | 🧰 **[Usage](https://devmanpreet5.github.io/FastBio/usage/)** | `accelerate()` options, direct kernels, CLI, config, custom kernels |
 | ⚙️ **[How it works](https://devmanpreet5.github.io/FastBio/how-it-works/)** | Fusion, the registry, verification, fallback |
 | 📊 **[Results](https://devmanpreet5.github.io/FastBio/results/)** | Every benchmark, correctness check, and how to reproduce |
-| 🖥️ **[Demo app](https://devmanpreet5.github.io/FastBio/demo-app/)** | Running the app, connecting a GPU server |
-| 💰 **[Cost analysis](https://devmanpreet5.github.io/FastBio/cost-analysis/)** | What the speedup saves in GPU rent per year |
+| 🖥️ **[Demo app](https://devmanpreet5.github.io/FastBio/demo-app/)** | Running the app, cost calculator, connecting a GPU server |
+| 💰 **[Cost analysis](https://devmanpreet5.github.io/FastBio/cost-analysis/)** | What the speedup saves in GPU rent per year, and the in-app calculator |
 
 ## Team
 

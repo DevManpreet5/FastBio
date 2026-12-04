@@ -20,6 +20,7 @@
     </button>
     <button class="ghost" id="btnTour">How it works <kbd>H</kbd></button>
     <button class="ghost" id="btnModels">Models <kbd>M</kbd></button>
+    <button class="ghost" id="btnCost">Cost <kbd>C</kbd></button>
     <button class="ghost" id="btnTerm">Terminal <kbd>T</kbd></button>
   </header>
 
@@ -70,6 +71,24 @@
     <div class="shr"><span>Speedup vs PyTorch eager, FP16</span><button class="ghost" id="btnModelsClose">Close</button></div>
   </div>
   <div class="sg" id="catalog"></div>
+</aside>
+
+<aside class="sheet cost" id="cost">
+  <div class="sh">
+    <div><h2>Cost calculator</h2><p>What switching to FastBio saves. GPUs rented on cloud, paid per hour used, 365 days a year. Median of 50 recorded runs.</p></div>
+    <div class="shr"><button class="ghost" id="btnCostReset">Reset</button><button class="ghost" id="btnCostClose">Close</button></div>
+  </div>
+  <div class="cg">
+    <form class="cl" id="cform" onsubmit="return false">
+      <div class="cfd"><span class="lab">Workload</span><div class="seg" id="cW"></div></div>
+      <div class="cfd"><span class="lab">GPU</span><div class="seg" id="cG"></div><span class="cfix" id="cFix"></span></div>
+      <div class="cfd"><span class="lab">Who is it for</span><div class="cper" id="cchips"></div></div>
+      <label class="cfd"><span class="lab" id="cNl">Slides a day</span><span class="cin"><input id="cN" type="number" min="1" step="1" inputmode="numeric"><em id="cNu"></em></span><input class="crg" id="cR" type="range" min="0" max="1000" step="1"></label>
+      <div class="cfd" id="cEveryF"><span class="lab">Score every bed every</span><div class="seg" id="cE"></div></div>
+      <div class="cfd"><span class="lab">Plan for</span><div class="seg" id="cY"></div></div>
+    </form>
+    <div class="cr" id="cres"></div>
+  </div>
 </aside>
 
 <aside class="sheet tour" id="tour">

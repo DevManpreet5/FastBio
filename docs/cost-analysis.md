@@ -1,5 +1,10 @@
 # 💰 Cost analysis
 
+!!! tip "Try it live"
+
+    The demo app has an interactive version of this page. Press <kbd>C</kbd> to pick a workload, GPU, customer size and plan length. See [Demo app → Cost calculator](demo-app.md#cost-calculator).
+
+![Cost calculator](assets/screens/12-cost.png)
 
 ---
 

@@ -108,7 +108,7 @@ FastBio: 1 module swaps, 0 graph rewrites
 
 -   :material-monitor: **[Demo app](demo-app.md)**
 
-    PyTorch and FastBio side by side, on a real GPU.
+    PyTorch and FastBio side by side, plus a cost calculator.
 
 </div>
 

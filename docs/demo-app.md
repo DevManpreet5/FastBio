@@ -31,6 +31,7 @@ Fonts and libraries are bundled, so it **works offline**.
 | <kbd>1</kbd> <kbd>2</kbd> <kbd>3</kbd> | Tumor · ICU · Genome |
 | <kbd>H</kbd> | How it works (<kbd>Space</kbd> pause, <kbd>←</kbd> <kbd>→</kbd> step) |
 | <kbd>M</kbd> | Models and kernels |
+| <kbd>C</kbd> | Cost calculator |
 | <kbd>T</kbd> | GPU server |
 
 Pick a GPU at the top right (A100, H100, MI300X, A4000) before you press <kbd>R</kbd>.
@@ -51,6 +52,36 @@ Pick a GPU at the top right (A100, H100, MI300X, A4000) before you press <kbd>R<
 </table>
 
 Each result screen shows three things: **how much faster**, **proof the answer is the same**, and **what it saves** in GPU time and rupees.
+
+## Cost calculator
+
+Press <kbd>C</kbd> (or **Cost** in the header) to see what switching to FastBio saves in GPU rent.
+
+![Cost calculator](assets/screens/12-cost.png)
+
+| Control | Options |
+|---|---|
+| **Workload** | Tumor · ICU · Genome |
+| **GPU** | RTX A4000 (₹45/hr) · A100 (₹136/hr) · H100 (₹180/hr) · MI300X (₹168.2/hr) |
+| **Who is it for** | One-click presets, below |
+| **Volume** | Slides, beds or isolates a day: type it or drag the slider |
+| **Score every bed every** | 15 s · 1 min · 5 min (ICU only) |
+| **Plan for** | 1 · 3 · 5 years |
+
+| Workload | Presets |
+|---|---|
+| 🔬 Tumor | Hospital lab (300 slides/day) · Cancer centre (1,500) · Diagnostic chain (15,000) |
+| 🫀 ICU | Hospital (200 beds) · City network (2,000) · State network (20,000) |
+| 🧬 Genome | Research lab (20 isolates/day) · Public-health lab (200) · National surveillance (2,000) |
+
+You get:
+
+- **Money saved** over the plan, plus the GPU bill with PyTorch and with FastBio
+- **GPU time a day**, **GPUs needed to keep up**, and **how much more FastBio handles** for the same bill
+- **The working**, line by line, so every number can be checked
+- **The same need on the other GPUs**, side by side
+
+The main screen uses the same cost function, so the ₹ figure after a run always matches the calculator. All timings are the median of 50 recorded runs; how the maths works is in [Cost analysis](cost-analysis.md).
 
 ## Connect a real GPU
 

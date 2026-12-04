@@ -89,8 +89,66 @@ function buildCatalog() {
     `<div class="sm"><b>${m[0]}</b><strong>${m[2].toFixed(1)}${X}</strong><em>${m[1]}</em><ul>${m[3].map(k => `<li>${KERNELS[k][1]}</li>`).join('')}</ul></div>`).join('')}
     <div class="skb"><span>Kernels<i>output check vs PyTorch</i></span>${KERNELS.filter(k => k[0] === area).map(k => `<div class="sk"><b>${k[1]}</b><strong>${k[2].toFixed(1)}${X}</strong><em>${k[3]}</em></div>`).join('')}</div></div>`).join('');
 }
-function toggleModels(open) { const s = el('sheet'); open = open ?? !s.classList.contains('open'); s.classList.toggle('open', open); if (open) { toggleDrawer(false); window.fastbio && window.fastbio.tour && window.fastbio.tour.close(); } }
+function toggleModels(open) { const s = el('sheet'); open = open ?? !s.classList.contains('open'); s.classList.toggle('open', open); if (open) { toggleCost(false); toggleDrawer(false); window.fastbio && window.fastbio.tour && window.fastbio.tour.close(); } }
 
+/* ---------- cost calculator: price and days are fixed, the rest is the customer's ---------- */
+const CW = { tumor: ['Tumor', 'Slides a day', 'whole slides', 'slide', 'slides', 1e5], icu: ['ICU', 'Monitored beds', 'beds', 'ward run', 'beds', 5e4], genome: ['Genome', 'Isolates a day', 'assemblies', 'assembly', 'isolates', 2e4] };
+const PERSONA = {
+  tumor: [['Hospital lab', 300], ['Cancer centre', 1500], ['Diagnostic chain', 15000]],
+  icu: [['Hospital', 200], ['City network', 2000], ['State network', 20000]],
+  genome: [['Research lab', 20], ['Public-health lab', 200], ['National surveillance', 2000]],
+};
+const EVERY = [[15, '15 s'], [60, '1 min'], [300, '5 min']];
+const CGS = ['a4000', 'a100', 'h100', 'mi300x'], DAYS = 365;
+const CC = { w: 'tumor', g: 'a4000', years: 1, every: 60 };
+const inr = n => '₹' + Math.round(n).toLocaleString('en-IN');
+const lakhs = v => v >= 100 ? [(v / 100).toFixed(2), 'crore'] : [v < 1 ? v.toFixed(2) : v.toFixed(1), 'lakh'];
+const secs = (w, v) => w === 'icu' ? (v < 0.1 ? (v * 1000).toFixed(1) : fmt(Math.round(v * 1000))) + ' ms' : (v < 1000 && v % 1 ? v.toFixed(2) : fmt(Math.round(v))) + ' s';
+const h1d = h => h < 10 ? h.toFixed(1) : fmt(h), h1w = h => h < 1000 ? h.toFixed(1) : fmt(h);
+const toR = (w, n) => Math.round(Math.log10(Math.max(1, n)) / Math.log10(CW[w][5]) * 1000), fromR = (w, r) => { const v = Math.pow(CW[w][5], r / 1000), p = Math.pow(10, Math.max(0, Math.floor(Math.log10(v)) - 1)); return Math.max(1, Math.round(v / p) * p); };
+function toggleCost(open) {
+  const s = el('cost'); open = open ?? !s.classList.contains('open'); s.classList.toggle('open', open);
+  if (open) { toggleModels(false); toggleDrawer(false); window.fastbio && window.fastbio.tour && window.fastbio.tour.close(); CC.w = S.wl; CC.g = S.gpu; buildCost(true); }
+  else { document.activeElement && document.activeElement.blur(); if (WL[S.wl].r) { const wl = WL[S.wl]; wl.d = atScale(S.wl, runsFor(S.gpu, S.wl).src, wl.r); buildWorld(); if (S.clock >= 0) draw(); } }
+}
+function calcFor(g, w, N) {
+  const { src, runs } = runsFor(g, w), m = medianRun(runs), d = atScale(w, src, m, N, w === 'icu' ? CC.every : 60);
+  return { ...d, m, x: m[0] / m[1], saved: (d.day0 - d.day1) * DAYS * CC.years };
+}
+function buildCost(fill) {
+  const { w, g } = CC, N = BENCH.scale[w], src = runsFor(g, w).src, Y = CC.years;
+  el('cW').innerHTML = Object.keys(CW).map(k => `<button type="button" data-w="${k}" class="${k === w ? 'on' : ''}">${CW[k][0]}</button>`).join('');
+  el('cG').innerHTML = CGS.map(k => `<button type="button" data-g="${k}" class="${k === g ? 'on' : ''}">${GPUS[k].name.replace(' 80GB', '')}</button>`).join('');
+  el('cFix').textContent = `₹${src.price_inr_per_hr} per GPU hour${src.price_source ? ', ' + src.price_source : ''}`;
+  el('cchips').innerHTML = PERSONA[w].map(([n, v]) => `<button type="button" data-n="${v}" class="${N === v ? 'on' : ''}"><b>${n}</b><i>${fmt(v)} ${CW[w][4]}</i></button>`).join('');
+  el('cNl').textContent = CW[w][1]; el('cNu').textContent = CW[w][2];
+  if (fill || document.activeElement !== el('cN')) el('cN').value = N;
+  if (document.activeElement !== el('cR')) el('cR').value = toR(w, N);
+  el('cEveryF').hidden = w !== 'icu';
+  el('cE').innerHTML = EVERY.map(([v, l]) => `<button type="button" data-e="${v}" class="${CC.every === v ? 'on' : ''}">${l}</button>`).join('');
+  el('cY').innerHTML = [1, 3, 5].map(v => `<button type="button" data-y="${v}" class="${Y === v ? 'on' : ''}">${v} year${v > 1 ? 's' : ''}</button>`).join('');
+  const d = calcFor(g, w, N), yr = Y > 1 ? `${Y} years` : 'a year', [sv, su] = lakhs(d.saved / 1e5), [c0, u0] = lakhs(d.day0 * DAYS * Y / 1e5), [c1, u1] = lakhs(d.day1 * DAYS * Y / 1e5);
+  const B = BENCH.tile_batches_per_slide || 11, unit = CW[w][3], more = Math.round(N * d.x);
+  const step1 = w === 'tumor' ? `${fmt(d.m[0])} ms × ${B} = <span class="p">${secs(w, d.sec[0])}</span>   ${fmt(d.m[1])} ms × ${B} = <span class="f">${secs(w, d.sec[1])}</span>`
+    : `<span class="p">${secs(w, d.sec[0])}</span>   <span class="f">${secs(w, d.sec[1])}</span>`;
+  const jobs = w === 'icu' ? `${fmt(N)} ÷ 64 × ${fmt(86400 / CC.every)} scores a day = ${fmt(d.jobs)} runs` : `${fmt(N)} ${CW[w][4]}`;
+  el('cres').innerHTML = `<span class="lab">Saved ${Y > 1 ? 'over ' + yr : 'a year'}, ${src.label}</span>
+    <div class="money"><span class="rs">₹</span>${sv}<small>${su}</small></div>
+    <div class="csub">GPU bill ${Y > 1 ? 'over ' + yr : 'a year'}: <span class="eo">₹${c0} ${u0}</span> with PyTorch becomes <span class="he">₹${c1} ${u1}</span> with FastBio.</div>
+    <div class="cst">
+      <div><span class="lab">GPU time a day</span><b><span class="eo">${h1d(d.h0)}</span> → <span class="he">${h1d(d.h1)}</span> <small>h</small></b></div>
+      <div><span class="lab">GPUs to keep up</span><b><span class="eo">${Math.ceil(d.h0 / 24 - 1e-9)}</span> → <span class="he">${Math.ceil(d.h1 / 24 - 1e-9)}</span></b></div>
+      <div><span class="lab">Same GPU bill, FastBio handles</span><b>${fmt(more)} <small>${CW[w][4]}${w === 'icu' ? '' : ' a day'}</small></b></div>
+    </div>
+    <div class="cwk">
+      <div><span class="k">Time per ${unit}   </span>${step1}   <span class="k">(${d.x.toFixed(1)}x)</span></div>
+      <div><span class="k">Jobs a day       </span>${jobs}</div>
+      <div><span class="k">GPU hours a day  </span>${fmt(d.jobs)} × ${secs(w, d.sec[0])} ÷ 3,600 = <span class="p">${h1w(d.h0)} h</span>   FastBio <span class="f">${h1w(d.h1)} h</span></div>
+      <div><span class="k">Cost a day       </span>${h1w(d.h0)} × ₹${d.price} = <span class="p">${inr(d.day0)}</span>   FastBio <span class="f">${inr(d.day1)}</span></div>
+      <div><span class="k">Saved            </span>(${inr(d.day0)} − ${inr(d.day1)}) × 365${Y > 1 ? ' × ' + Y : ''} = <span class="r">${inr(d.saved)}</span></div>
+    </div>
+    <div class="coth"><span>Same need,<br>other GPUs</span>${CGS.map(k => { const o = calcFor(k, w, N), [a, u] = lakhs(o.saved / 1e5); return `<div class="${k === g ? 'on' : ''}">${GPUS[k].name.replace(' 80GB', '')} · ₹${runsFor(k, w).src.price_inr_per_hr}/hr<b>₹${a} ${u}</b></div>`; }).join('')}</div>`;
+}
 /* ---------- recorded runs: every number below is computed from one measured run on one GPU ---------- */
 let BENCH = { scale: { tumor: 1500, icu: 2000, genome: 200 }, gpus: { a4000: { label: 'A4000', price_inr_per_hr: 45, runs: { tumor: [[4820, 760]], icu: [[805, 22.55]], genome: [[3.9, 1]] } } } };
 const WORDS = 'zero one two three four five six seven eight nine ten eleven twelve thirteen fourteen fifteen sixteen seventeen eighteen nineteen twenty'.split(' ');
@@ -108,13 +166,18 @@ function pickRun(random) {
     const B = wl.B = BENCH.tile_batches_per_slide || 11;
     wl.T = r[0] * B / 1000; wl.t = r[1] * B / 1000; wl.wall = 6000;      // seconds per whole slide
   }
-  // At scale: a day's work on rented GPUs, paid per hour used
-  const sc = BENCH.scale || {}, N = sc[S.wl] || { tumor: 1500, icu: 2000, genome: 200 }[S.wl], price = src.price_inr_per_hr;
-  const jobs = S.wl === 'icu' ? N / 64 * 1440 : N;                      // icu: 64-bed ward passes, every bed every minute
-  const sec = S.wl === 'icu' ? [r[0] / 1000, r[1] / 1000] : [wl.T, wl.t]; // seconds per job
-  const h0 = jobs * sec[0] / 3600, h1 = jobs * sec[1] / 3600;           // GPU hours a day
-  wl.d = { N, h0, h1, price, label: src.label, day0: price * h0, day1: price * h1, lakh: price ? (h0 - h1) * price * 365 / 1e5 : null };
+  wl.r = r; wl.d = atScale(S.wl, src, r);
   wl.n = Math.floor(wl.T / wl.t + 1e-6);
+}
+// At scale: a day's work on rented GPUs, paid per hour used. r = one recorded run [pytorch, fastbio]
+const SCALE0 = { tumor: 1500, icu: 2000, genome: 200 };
+function atScale(w, src, r, N, every) {
+  N = N || (BENCH.scale || {})[w] || SCALE0[w];
+  const B = BENCH.tile_batches_per_slide || 11, price = src.price_inr_per_hr;
+  const jobs = w === 'icu' ? N / 64 * 86400 / (every || 60) : N;                                    // icu: 64-bed ward runs, every bed every minute
+  const sec = w === 'tumor' ? [r[0] * B / 1000, r[1] * B / 1000] : w === 'icu' ? [r[0] / 1000, r[1] / 1000] : [r[0], r[1]];
+  const h0 = jobs * sec[0] / 3600, h1 = jobs * sec[1] / 3600;                        // GPU hours a day
+  return { N, jobs, sec, h0, h1, price, label: src.label, day0: price * h0, day1: price * h1, lakh: price ? (h0 - h1) * price * 365 / 1e5 : null };
 }
 function refreshCopy() { const wl = WL[S.wl]; el('line').innerHTML = wl.line(wl); buildWorld(); }
 
@@ -306,7 +369,7 @@ function buildWorld() {
     <div class="money" id="money"><span class="rs">₹</span><span id="rupee"></span> lakh<small>saved a year</small></div>
     <div class="note">${d.label} rented at ₹${d.price}/hr, paid per hour used. ₹${fmt(Math.round(d.day0))} a day becomes ₹${fmt(Math.round(d.day1))}.</div>`;
 }
-const hrs = h => h < 1 ? Math.round(h * 60) + ' min' : (h < 10 ? h.toFixed(1) : Math.round(h)) + ' hours';
+const hrs = h => h < 1 ? Math.round(h * 60) + ' min' : (h < 10 ? h.toFixed(1) : fmt(Math.round(h))) + ' hours';
 function updateWorld(rt) {
   const w = rt - 1100, d = WL[S.wl].d;
   el('world').querySelectorAll('.dt i').forEach((n, i) => { n.style.width = `calc(${n.dataset.w} * ${ease(clamp((w - i * 350) / 800)).toFixed(3)})`; });
@@ -379,6 +442,15 @@ function buildChrome() {
   el('gpus').onclick = e => { const b = e.target.closest('button'); if (b) { S.gpu = b.dataset.g; select(S.wl); } };
   el('run').onclick = run;
   buildCatalog(); el('btnModels').onclick = () => toggleModels(); el('btnModelsClose').onclick = () => toggleModels(false);
+  el('btnCost').onclick = () => toggleCost(); el('btnCostClose').onclick = () => toggleCost(false);
+  el('cW').onclick = e => { const b = e.target.closest('button'); if (b) { CC.w = b.dataset.w; buildCost(true); } };
+  el('cG').onclick = e => { const b = e.target.closest('button'); if (b) { CC.g = b.dataset.g; buildCost(true); } };
+  el('cchips').onclick = e => { const b = e.target.closest('button'); if (b) { BENCH.scale[CC.w] = +b.dataset.n; buildCost(true); } };
+  el('cE').onclick = e => { const b = e.target.closest('button'); if (b) { CC.every = +b.dataset.e; buildCost(); } };
+  el('cY').onclick = e => { const b = e.target.closest('button'); if (b) { CC.years = +b.dataset.y; buildCost(); } };
+  el('cN').oninput = () => { const v = Math.round(+el('cN').value); if (v >= 1 && v <= 1e7) { BENCH.scale[CC.w] = v; buildCost(); } };
+  el('cR').oninput = () => { BENCH.scale[CC.w] = fromR(CC.w, +el('cR').value); buildCost(true); };
+  el('btnCostReset').onclick = () => { BENCH.scale = { ...SCALE0, ...(BENCH.scale0 || {}) }; CC.years = 1; CC.every = 60; buildCost(true); };
   const mv = e => { if (sim().rt < 600) return; const r = proof.getBoundingClientRect(); S.wipeUser = true; S.wipe = clamp((e.clientX - r.left) / r.width); if (!S.running) draw(); };
   proof.addEventListener('pointermove', mv);
   proof.addEventListener('pointerleave', () => { S.wipeUser = false; if (!S.running) draw(); });
@@ -449,7 +521,7 @@ function toggleDrawer(open) {
   else document.activeElement && document.activeElement.blur();
 }
 function wireServer() {
-  el('btnTerm').onclick = () => { toggleModels(false); toggleDrawer(); }; el('live').onclick = () => toggleDrawer(true); el('btnClose').onclick = () => toggleDrawer(false);
+  el('btnTerm').onclick = () => { toggleModels(false); toggleCost(false); toggleDrawer(); }; el('live').onclick = () => toggleDrawer(true); el('btnClose').onclick = () => toggleDrawer(false);
   el('authSeg').onclick = e => { const b = e.target.closest('button'); if (!b) return; T.auth = b.dataset.a;
     el('authSeg').querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b));
     el('lPass').hidden = T.auth !== 'password'; el('lKey').hidden = el('lPhrase').hidden = T.auth !== 'key'; };
@@ -472,11 +544,12 @@ function wireServer() {
 document.addEventListener('keydown', e => {
   if (e.metaKey || e.ctrlKey || e.altKey) return;
   const typing = e.target.closest && e.target.closest('input, textarea, .xterm');
-  if (e.key === 'Escape' && !e.target.closest('.xterm')) { toggleModels(false); return toggleDrawer(false); }
+  if (e.key === 'Escape' && !e.target.closest('.xterm')) { toggleModels(false); toggleCost(false); return toggleDrawer(false); }
   if (typing) return;
   const k = e.key.toLowerCase();
   if (k === 'h') return;
   if (k === 'm') return toggleModels();
+  if (k === 'c') return toggleCost();
   if (document.querySelector('.sheet.open')) return;
   if (k === 'r') run(); else if (k === 't') { e.preventDefault(); toggleDrawer(); }
   else if ('123'.includes(k) && k) select(Object.keys(WL)[+k - 1]);
@@ -484,7 +557,7 @@ document.addEventListener('keydown', e => {
 window.addEventListener('resize', () => { layout(); dustKey = ''; buildDust(); draw(); });
 async function boot() {
   buildChrome();
-  await fetch('benchmarks.json').then(r => r.json()).then(j => { if (j && j.gpus && j.gpus.a4000) BENCH = j; }).catch(() => {});
+  await fetch('benchmarks.json').then(r => r.json()).then(j => { if (j && j.gpus && j.gpus.a4000) { BENCH = j; BENCH.scale0 = { ...(j.scale || {}) }; } }).catch(() => {});
   const [, , flags] = await Promise.all([
     fetch('assets/ward.json').then(r => r.json()).then(w => { if (w.beds && w.beds.length >= 64) { WARD = w.beds; ALERTS = w.alerts; } }).catch(() => {}),
     fetch('assets/graph.json').then(r => r.json()).then(j => { if (j.nodes && j.edges) GRAPH = { nodes: j.nodes, edges: j.edges, amr: [] }; }).catch(() => {}),
@@ -495,7 +568,7 @@ async function boot() {
   FLAGS = (Array.isArray(flags) ? flags : flags.flagged || flags.flags || flags.indices || []).map(Number).sort((a, b) => a - b);
   layout(); select('tumor'); wireServer();
   // test hooks: freeze the run at a given wall-clock ms
-  window.fastbio = { run, select, api: { drawTissue, rng, kernels: KERNELS, toggleModels, toggleDrawer, gpu: () => GPUS[S.gpu], tumor: () => medianRun(runsFor(S.gpu, 'tumor').runs) }, seek(ms) { cancelAnimationFrame(S.raf); S.running = false; S.clock = ms; S.parts = []; draw(); } };
+  window.fastbio = { run, select, api: { drawTissue, rng, kernels: KERNELS, toggleModels, toggleCost, toggleDrawer, gpu: () => GPUS[S.gpu], tumor: () => medianRun(runsFor(S.gpu, 'tumor').runs) }, seek(ms) { cancelAnimationFrame(S.raf); S.running = false; S.clock = ms; S.parts = []; draw(); } };
 }
 boot();
 })();
