@@ -556,6 +556,15 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#cost-calculator" class="md-nav__link">
+    <span class="md-ellipsis">
+      Cost calculator
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#connect-a-real-gpu" class="md-nav__link">
     <span class="md-ellipsis">
       Connect a real GPU
@@ -655,6 +664,15 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#cost-calculator" class="md-nav__link">
+    <span class="md-ellipsis">
+      Cost calculator
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#connect-a-real-gpu" class="md-nav__link">
     <span class="md-ellipsis">
       Connect a real GPU
@@ -745,6 +763,10 @@
 <td>Models and kernels</td>
 </tr>
 <tr>
+<td style="text-align: center;"><kbd>C</kbd></td>
+<td>Cost calculator</td>
+</tr>
+<tr>
 <td style="text-align: center;"><kbd>T</kbd></td>
 <td>GPU server</td>
 </tr>
@@ -765,6 +787,73 @@
 </tr>
 </table>
 <p>Each result screen shows three things: <strong>how much faster</strong>, <strong>proof the answer is the same</strong>, and <strong>what it saves</strong> in GPU time and rupees.</p>
+<h2 id="cost-calculator">Cost calculator<a class="headerlink" href="#cost-calculator" title="Permanent link">&para;</a></h2>
+<p>Press <kbd>C</kbd> (or <strong>Cost</strong> in the header) to see what switching to FastBio saves in GPU rent.</p>
+<p><img alt="Cost calculator" src="../assets/screens/12-cost.png" /></p>
+<table>
+<thead>
+<tr>
+<th>Control</th>
+<th>Options</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Workload</strong></td>
+<td>Tumor · ICU · Genome</td>
+</tr>
+<tr>
+<td><strong>GPU</strong></td>
+<td>RTX A4000 (₹45/hr) · A100 (₹136/hr) · H100 (₹180/hr) · MI300X (₹168.2/hr)</td>
+</tr>
+<tr>
+<td><strong>Who is it for</strong></td>
+<td>One-click presets, below</td>
+</tr>
+<tr>
+<td><strong>Volume</strong></td>
+<td>Slides, beds or isolates a day: type it or drag the slider</td>
+</tr>
+<tr>
+<td><strong>Score every bed every</strong></td>
+<td>15 s · 1 min · 5 min (ICU only)</td>
+</tr>
+<tr>
+<td><strong>Plan for</strong></td>
+<td>1 · 3 · 5 years</td>
+</tr>
+</tbody>
+</table>
+<table>
+<thead>
+<tr>
+<th>Workload</th>
+<th>Presets</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>🔬 Tumor</td>
+<td>Hospital lab (300 slides/day) · Cancer centre (1,500) · Diagnostic chain (15,000)</td>
+</tr>
+<tr>
+<td>🫀 ICU</td>
+<td>Hospital (200 beds) · City network (2,000) · State network (20,000)</td>
+</tr>
+<tr>
+<td>🧬 Genome</td>
+<td>Research lab (20 isolates/day) · Public-health lab (200) · National surveillance (2,000)</td>
+</tr>
+</tbody>
+</table>
+<p>You get:</p>
+<ul>
+<li><strong>Money saved</strong> over the plan, plus the GPU bill with PyTorch and with FastBio</li>
+<li><strong>GPU time a day</strong>, <strong>GPUs needed to keep up</strong>, and <strong>how much more FastBio handles</strong> for the same bill</li>
+<li><strong>The working</strong>, line by line, so every number can be checked</li>
+<li><strong>The same need on the other GPUs</strong>, side by side</li>
+</ul>
+<p>The main screen uses the same cost function, so the ₹ figure after a run always matches the calculator. All timings are the median of 50 recorded runs; how the maths works is in <a href="../cost-analysis/">Cost analysis</a>.</p>
 <h2 id="connect-a-real-gpu">Connect a real GPU<a class="headerlink" href="#connect-a-real-gpu" title="Permanent link">&para;</a></h2>
 <p>Press <kbd>T</kbd>, enter host, port, user and password. You get live <code>nvidia-smi</code> (utilisation, memory, temperature, power) every second and a full terminal.</p>
 <p><img alt="GPU server drawer" src="../assets/screens/10-server-terminal.png" /></p>
